@@ -1,0 +1,205 @@
+{
+  "entities": {
+    "Member": {
+      "title": "Member",
+      "description": "Public non-PII club profile for a verified human member locked to a city.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the member." },
+        "displayName": { "type": "string", "description": "Member display name (2-40 chars)." },
+        "age": { "type": "integer", "description": "Member age (18-99)." },
+        "bio": { "type": "string", "description": "Short member intro (0-300 chars)." },
+        "intentTag": {
+          "type": "string",
+          "enum": [
+            "Real meetup this week",
+            "Serious relationship",
+            "Dinner & conversation",
+            "Coffee & walk",
+            "Long-term partner"
+          ]
+        },
+        "city": { "type": "string", "description": "City display name." },
+        "cityKey": { "type": "string", "description": "Normalized lowercase city slug." },
+        "neighborhood": { "type": "string", "description": "Optional neighborhood label." },
+        "photoUrl": { "type": "string", "description": "Optional profile photo URL." },
+        "humanVerified": { "type": "boolean", "description": "True after live CameraX verification." },
+        "verificationCode": { "type": "string", "description": "Challenge code confirmed during verification." },
+        "verificationHash": { "type": "string", "description": "SHA-256 hash of live selfie proof." },
+        "pledgeAccepted": { "type": "boolean", "description": "True after accepting meetup & ban pledge." },
+        "pledgeAcceptedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of pledge acceptance." },
+        "deviceLabel": { "type": "string", "description": "Human-readable logged-in device name." },
+        "liveSharingActive": { "type": "boolean", "description": "Whether live device presence is active." },
+        "accountStatus": { "type": "string", "enum": ["active", "paused", "banned"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp)." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp)." }
+      },
+      "required": [
+        "userId", "displayName", "age", "bio", "intentTag", "city", "cityKey",
+        "humanVerified", "verificationCode", "pledgeAccepted", "pledgeAcceptedAt",
+        "deviceLabel", "liveSharingActive", "accountStatus", "createdAt", "updatedAt"
+      ]
+    },
+    "PrivateDevice": {
+      "title": "PrivateDevice",
+      "description": "Owner-only PII, email, device identity, and exact live GPS fix.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "installDeviceId": { "type": "string" },
+        "deviceManufacturer": { "type": "string" },
+        "deviceModel": { "type": "string" },
+        "osVersion": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "accuracyMeters": { "type": "number" },
+        "city": { "type": "string" },
+        "cityKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "installDeviceId", "deviceManufacturer", "deviceModel", "osVersion",
+        "latitude", "longitude", "accuracyMeters", "city", "cityKey", "createdAt", "updatedAt"
+      ]
+    },
+    "Match": {
+      "title": "Match",
+      "description": "1-to-1 club connection room between two verified city members.",
+      "type": "object",
+      "properties": {
+        "memberUids": { "type": "array" },
+        "memberAId": { "type": "string" },
+        "memberBId": { "type": "string" },
+        "memberAName": { "type": "string" },
+        "memberBName": { "type": "string" },
+        "memberAPhoto": { "type": "string" },
+        "memberBPhoto": { "type": "string" },
+        "memberADevice": { "type": "string" },
+        "memberBDevice": { "type": "string" },
+        "cityKey": { "type": "string" },
+        "lastMessageText": { "type": "string" },
+        "lastMessageSenderId": { "type": "string" },
+        "meetupStatus": { "type": "string", "enum": ["none", "proposed", "accepted", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "memberUids", "memberAId", "memberBId", "memberAName", "memberBName",
+        "memberADevice", "memberBDevice", "cityKey", "lastMessageText",
+        "lastMessageSenderId", "meetupStatus", "createdAt", "updatedAt"
+      ]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Free text, photo/video attachment metadata, or meetup invite inside a match.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "messageType": { "type": "string", "enum": ["text", "photo", "video", "meetup"] },
+        "text": { "type": "string" },
+        "mediaLocalUri": { "type": "string" },
+        "meetupSpot": { "type": "string" },
+        "meetupTimeLabel": { "type": "string" },
+        "meetupResponse": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "memberUids", "messageType", "text", "createdAt"]
+    },
+    "LiveLocation": {
+      "title": "LiveLocation",
+      "description": "Opt-in live foreground device location shared with a matched partner.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "sharingEnabled": { "type": "boolean" },
+        "deviceLabel": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "accuracyMeters": { "type": "number" },
+        "city": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "memberUids", "sharingEnabled", "deviceLabel",
+        "latitude", "longitude", "accuracyMeters", "city", "updatedAt"
+      ]
+    },
+    "CallSession": {
+      "title": "CallSession",
+      "description": "100% free video call signaling record between matched members.",
+      "type": "object",
+      "properties": {
+        "callerId": { "type": "string" },
+        "calleeId": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "callerName": { "type": "string" },
+        "callerDevice": { "type": "string" },
+        "status": { "type": "string", "enum": ["ringing", "connected", "declined", "ended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "callerId", "calleeId", "memberUids", "callerName",
+        "callerDevice", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "Report": {
+      "title": "Report",
+      "description": "Immutable safety/no-show report for lifetime ban enforcement review.",
+      "type": "object",
+      "properties": {
+        "reporterId": { "type": "string" },
+        "reportedUserId": { "type": "string" },
+        "reportedUserName": { "type": "string" },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "AI, bot, or automated account",
+            "Playing games / time-wasting",
+            "No-show to agreed meetup",
+            "Fake or non-human profile",
+            "Harassment or safety concern"
+          ]
+        },
+        "details": { "type": "string" },
+        "status": { "type": "string", "enum": ["submitted"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterId", "reportedUserId", "reportedUserName", "reason", "details", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/members/{memberId}": {
+      "schema": { "$ref": "#/entities/Member" },
+      "description": "Verified club profiles discovered strictly by cityKey."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/PrivateDevice" },
+      "description": "Owner-only private device identity, email, and live GPS record (docId='device')."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/Match" },
+      "description": "1-to-1 club match rooms."
+    },
+    "/matches/{matchId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Chat messages and meetup invites."
+    },
+    "/matches/{matchId}/liveLocations/{locUserId}": {
+      "schema": { "$ref": "#/entities/LiveLocation" },
+      "description": "Opt-in foreground live location shared between matched users."
+    },
+    "/matches/{matchId}/calls/{callId}": {
+      "schema": { "$ref": "#/entities/CallSession" },
+      "description": "Free video call signaling sessions."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/Report" },
+      "description": "Immutable member conduct & lifetime ban reports."
+    }
+  }
+}

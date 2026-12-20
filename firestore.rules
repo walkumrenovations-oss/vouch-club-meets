@@ -1,0 +1,400 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidIntent(intent) {
+      return intent in [
+        'Real meetup this week',
+        'Serious relationship',
+        'Dinner & conversation',
+        'Coffee & walk',
+        'Long-term partner'
+      ];
+    }
+
+    function isValidReportReason(reason) {
+      return reason in [
+        'AI, bot, or automated account',
+        'Playing games / time-wasting',
+        'No-show to agreed meetup',
+        'Fake or non-human profile',
+        'Harassment or safety concern'
+      ];
+    }
+
+    function isValidPairList(uids) {
+      return uids is list && uids.size() == 2 && uids[0] is string && uids[1] is string && uids[0] != uids[1];
+    }
+
+    function isValidMember(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 40 &&
+             data.age is int && data.age >= 18 && data.age <= 99 &&
+             data.bio is string && data.bio.size() <= 300 &&
+             data.intentTag is string && isValidIntent(data.intentTag) &&
+             data.city is string && data.city.size() >= 2 && data.city.size() <= 80 &&
+             data.cityKey is string && data.cityKey.size() >= 2 && data.cityKey.size() <= 80 && data.cityKey.matches('^[a-z0-9_]+$') &&
+             (!('neighborhood' in data) || data.neighborhood == null || (data.neighborhood is string && data.neighborhood.size() <= 60)) &&
+             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.humanVerified is bool &&
+             data.verificationCode is string && data.verificationCode.size() >= 4 && data.verificationCode.size() <= 12 &&
+             (!('verificationHash' in data) || data.verificationHash == null || (data.verificationHash is string && data.verificationHash.size() <= 128)) &&
+             data.pledgeAccepted is bool &&
+             isValidTimestamp(data.pledgeAcceptedAt) &&
+             data.deviceLabel is string && data.deviceLabel.size() >= 2 && data.deviceLabel.size() <= 80 &&
+             data.liveSharingActive is bool &&
+             data.accountStatus in ['active', 'paused', 'banned'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPrivateDevice(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 160)) &&
+             data.installDeviceId is string && data.installDeviceId.size() >= 4 && data.installDeviceId.size() <= 80 &&
+             data.deviceManufacturer is string && data.deviceManufacturer.size() >= 1 && data.deviceManufacturer.size() <= 60 &&
+             data.deviceModel is string && data.deviceModel.size() >= 1 && data.deviceModel.size() <= 60 &&
+             data.osVersion is string && data.osVersion.size() >= 1 && data.osVersion.size() <= 40 &&
+             data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+             data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+             data.accuracyMeters is number && data.accuracyMeters >= 0 && data.accuracyMeters <= 50000 &&
+             data.city is string && data.city.size() >= 2 && data.city.size() <= 80 &&
+             data.cityKey is string && data.cityKey.size() >= 2 && data.cityKey.size() <= 80 && data.cityKey.matches('^[a-z0-9_]+$') &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMatch(data) {
+      return isValidPairList(data.memberUids) &&
+             data.memberAId is string && data.memberAId.size() >= 1 && data.memberAId.size() <= 128 &&
+             data.memberBId is string && data.memberBId.size() >= 1 && data.memberBId.size() <= 128 &&
+             data.memberAId in data.memberUids && data.memberBId in data.memberUids &&
+             data.memberAName is string && data.memberAName.size() >= 1 && data.memberAName.size() <= 40 &&
+             data.memberBName is string && data.memberBName.size() >= 1 && data.memberBName.size() <= 40 &&
+             (!('memberAPhoto' in data) || data.memberAPhoto == null || (data.memberAPhoto is string && data.memberAPhoto.size() <= 500)) &&
+             (!('memberBPhoto' in data) || data.memberBPhoto == null || (data.memberBPhoto is string && data.memberBPhoto.size() <= 500)) &&
+             data.memberADevice is string && data.memberADevice.size() >= 1 && data.memberADevice.size() <= 80 &&
+             data.memberBDevice is string && data.memberBDevice.size() >= 1 && data.memberBDevice.size() <= 80 &&
+             data.cityKey is string && data.cityKey.size() >= 2 && data.cityKey.size() <= 80 && data.cityKey.matches('^[a-z0-9_]+$') &&
+             data.lastMessageText is string && data.lastMessageText.size() <= 300 &&
+             data.lastMessageSenderId is string && data.lastMessageSenderId.size() <= 128 &&
+             data.meetupStatus in ['none', 'proposed', 'accepted', 'declined'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMessage(data) {
+      return data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+             isValidPairList(data.memberUids) &&
+             data.messageType in ['text', 'photo', 'video', 'meetup'] &&
+             data.text is string && data.text.size() <= 1000 &&
+             (!('mediaLocalUri' in data) || data.mediaLocalUri == null || (data.mediaLocalUri is string && data.mediaLocalUri.size() <= 500)) &&
+             (!('meetupSpot' in data) || data.meetupSpot == null || (data.meetupSpot is string && data.meetupSpot.size() <= 120)) &&
+             (!('meetupTimeLabel' in data) || data.meetupTimeLabel == null || (data.meetupTimeLabel is string && data.meetupTimeLabel.size() <= 80)) &&
+             (!('meetupResponse' in data) || data.meetupResponse == null || data.meetupResponse in ['pending', 'accepted', 'declined']) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidLiveLocation(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             isValidPairList(data.memberUids) &&
+             data.userId in data.memberUids &&
+             data.sharingEnabled is bool &&
+             data.deviceLabel is string && data.deviceLabel.size() >= 1 && data.deviceLabel.size() <= 80 &&
+             data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+             data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+             data.accuracyMeters is number && data.accuracyMeters >= 0 && data.accuracyMeters <= 50000 &&
+             data.city is string && data.city.size() >= 1 && data.city.size() <= 80 &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCall(data) {
+      return data.callerId is string && data.callerId.size() >= 1 && data.callerId.size() <= 128 &&
+             data.calleeId is string && data.calleeId.size() >= 1 && data.calleeId.size() <= 128 &&
+             data.callerId != data.calleeId &&
+             isValidPairList(data.memberUids) &&
+             data.callerId in data.memberUids && data.calleeId in data.memberUids &&
+             data.callerName is string && data.callerName.size() >= 1 && data.callerName.size() <= 60 &&
+             data.callerDevice is string && data.callerDevice.size() >= 1 && data.callerDevice.size() <= 80 &&
+             data.status in ['ringing', 'connected', 'declined', 'ended'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidReport(data) {
+      return data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 128 &&
+             data.reportedUserId is string && data.reportedUserId.size() >= 1 && data.reportedUserId.size() <= 128 &&
+             data.reportedUserName is string && data.reportedUserName.size() >= 1 && data.reportedUserName.size() <= 80 &&
+             data.reason is string && isValidReportReason(data.reason) &&
+             data.details is string && data.details.size() <= 500 &&
+             data.status == 'submitted' &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // 1. Public non-PII club profiles (city-locked verified humans)
+    match /members/{memberId} {
+      allow get: if isSignedIn() && isValidId(memberId) && (
+        request.auth.uid == memberId ||
+        (existing().humanVerified == true && existing().pledgeAccepted == true && existing().accountStatus == 'active')
+      );
+
+      allow list: if isSignedIn() &&
+        resource.data.cityKey is string &&
+        resource.data.humanVerified == true &&
+        resource.data.pledgeAccepted == true &&
+        resource.data.accountStatus == 'active';
+
+      allow create: if isSignedIn() && isValidId(memberId) &&
+        request.auth.uid == memberId &&
+        isValidMember(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().humanVerified == true &&
+        incoming().pledgeAccepted == true &&
+        incoming().accountStatus == 'active' &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'age', 'bio', 'intentTag', 'city', 'cityKey',
+          'humanVerified', 'verificationCode', 'pledgeAccepted', 'pledgeAcceptedAt',
+          'deviceLabel', 'liveSharingActive', 'accountStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'age', 'bio', 'intentTag', 'city', 'cityKey',
+          'neighborhood', 'photoUrl', 'humanVerified', 'verificationCode', 'verificationHash',
+          'pledgeAccepted', 'pledgeAcceptedAt', 'deviceLabel', 'liveSharingActive',
+          'accountStatus', 'createdAt', 'updatedAt'
+        ]);
+
+      allow update: if isSignedIn() && isValidId(memberId) &&
+        isValidMember(incoming()) &&
+        request.auth.uid == memberId &&
+        existing().accountStatus != 'banned' &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().humanVerified == existing().humanVerified &&
+        incoming().pledgeAccepted == existing().pledgeAccepted &&
+        incoming().pledgeAcceptedAt == existing().pledgeAcceptedAt &&
+        incoming().accountStatus in ['active', 'paused'] &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'age', 'bio', 'intentTag', 'city', 'cityKey',
+          'neighborhood', 'photoUrl', 'deviceLabel', 'liveSharingActive',
+          'accountStatus', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() && isValidId(memberId) && request.auth.uid == memberId;
+    }
+
+    // 2. Owner-only private PII, email, device identity & exact live GPS
+    match /users/{userId}/private/{docId} {
+      allow get: if isSignedIn() && isValidId(userId) && isValidId(docId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() && isValidId(userId) && docId == 'device' &&
+        request.auth.uid == userId &&
+        isValidPrivateDevice(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll([
+          'userId', 'installDeviceId', 'deviceManufacturer', 'deviceModel', 'osVersion',
+          'latitude', 'longitude', 'accuracyMeters', 'city', 'cityKey', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'email', 'installDeviceId', 'deviceManufacturer', 'deviceModel', 'osVersion',
+          'latitude', 'longitude', 'accuracyMeters', 'city', 'cityKey', 'createdAt', 'updatedAt'
+        ]);
+
+      allow update: if isSignedIn() && isValidId(userId) && docId == 'device' &&
+        isValidPrivateDevice(incoming()) &&
+        request.auth.uid == userId &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'email', 'installDeviceId', 'deviceManufacturer', 'deviceModel', 'osVersion',
+          'latitude', 'longitude', 'accuracyMeters', 'city', 'cityKey', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // 3. 1-to-1 club match rooms
+    match /matches/{matchId} {
+      allow get: if isSignedIn() && isValidId(matchId) && request.auth.uid in existing().memberUids;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+      allow create: if isSignedIn() && isValidId(matchId) &&
+        isValidMatch(incoming()) &&
+        request.auth.uid in incoming().memberUids &&
+        incoming().keys().hasAll([
+          'memberUids', 'memberAId', 'memberBId', 'memberAName', 'memberBName',
+          'memberADevice', 'memberBDevice', 'cityKey', 'lastMessageText',
+          'lastMessageSenderId', 'meetupStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'memberUids', 'memberAId', 'memberBId', 'memberAName', 'memberBName',
+          'memberAPhoto', 'memberBPhoto', 'memberADevice', 'memberBDevice',
+          'cityKey', 'lastMessageText', 'lastMessageSenderId', 'meetupStatus',
+          'createdAt', 'updatedAt'
+        ]);
+
+      allow update: if isSignedIn() && isValidId(matchId) &&
+        isValidMatch(incoming()) &&
+        request.auth.uid in existing().memberUids &&
+        incoming().memberUids == existing().memberUids &&
+        incoming().memberAId == existing().memberAId &&
+        incoming().memberBId == existing().memberBId &&
+        incoming().cityKey == existing().cityKey &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'lastMessageText', 'lastMessageSenderId', 'meetupStatus',
+          'memberAName', 'memberBName', 'memberAPhoto', 'memberBPhoto',
+          'memberADevice', 'memberBDevice', 'updatedAt'
+        ]);
+
+      allow delete: if isSignedIn() && isValidId(matchId) && request.auth.uid in existing().memberUids;
+
+      // 4. Messages & meetup invites inside match
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(matchId) && isValidId(messageId) &&
+          request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+        allow create: if isSignedIn() && isValidId(matchId) && isValidId(messageId) &&
+          isValidMessage(incoming()) &&
+          incoming().senderId == request.auth.uid &&
+          request.auth.uid in incoming().memberUids &&
+          incoming().keys().hasAll(['senderId', 'memberUids', 'messageType', 'text', 'createdAt']) &&
+          incoming().keys().hasOnly([
+            'senderId', 'memberUids', 'messageType', 'text', 'mediaLocalUri',
+            'meetupSpot', 'meetupTimeLabel', 'meetupResponse', 'createdAt'
+          ]) &&
+          exists(/databases/$(database)/documents/matches/$(matchId)) &&
+          request.auth.uid in get(/databases/$(database)/documents/matches/$(matchId)).data.memberUids;
+
+        allow update: if isSignedIn() && isValidId(matchId) && isValidId(messageId) &&
+          isValidMessage(incoming()) &&
+          request.auth.uid in existing().memberUids &&
+          existing().messageType == 'meetup' &&
+          incoming().senderId == existing().senderId &&
+          incoming().memberUids == existing().memberUids &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['meetupResponse']);
+
+        allow delete: if isSignedIn() && isValidId(matchId) && isValidId(messageId) &&
+          existing().senderId == request.auth.uid;
+      }
+
+      // 5. Opt-in live foreground device location shared with matched partner
+      match /liveLocations/{locUserId} {
+        allow get: if isSignedIn() && isValidId(matchId) && isValidId(locUserId) &&
+          request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+        allow create: if isSignedIn() && isValidId(matchId) && isValidId(locUserId) &&
+          request.auth.uid == locUserId &&
+          isValidLiveLocation(incoming()) &&
+          incoming().userId == request.auth.uid &&
+          request.auth.uid in incoming().memberUids &&
+          incoming().keys().hasAll([
+            'userId', 'memberUids', 'sharingEnabled', 'deviceLabel',
+            'latitude', 'longitude', 'accuracyMeters', 'city', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'memberUids', 'sharingEnabled', 'deviceLabel',
+            'latitude', 'longitude', 'accuracyMeters', 'city', 'updatedAt'
+          ]) &&
+          exists(/databases/$(database)/documents/matches/$(matchId)) &&
+          request.auth.uid in get(/databases/$(database)/documents/matches/$(matchId)).data.memberUids;
+
+        allow update: if isSignedIn() && isValidId(matchId) && isValidId(locUserId) &&
+          isValidLiveLocation(incoming()) &&
+          request.auth.uid == locUserId &&
+          incoming().userId == existing().userId &&
+          incoming().memberUids == existing().memberUids &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'sharingEnabled', 'deviceLabel', 'latitude', 'longitude',
+            'accuracyMeters', 'city', 'updatedAt'
+          ]);
+
+        allow delete: if isSignedIn() && isValidId(matchId) && request.auth.uid == locUserId;
+      }
+
+      // 6. Free video call signaling rooms
+      match /calls/{callId} {
+        allow get: if isSignedIn() && isValidId(matchId) && isValidId(callId) &&
+          request.auth.uid in existing().memberUids;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberUids;
+
+        allow create: if isSignedIn() && isValidId(matchId) && isValidId(callId) &&
+          isValidCall(incoming()) &&
+          incoming().callerId == request.auth.uid &&
+          request.auth.uid in incoming().memberUids &&
+          incoming().status == 'ringing' &&
+          incoming().keys().hasAll([
+            'callerId', 'calleeId', 'memberUids', 'callerName',
+            'callerDevice', 'status', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'callerId', 'calleeId', 'memberUids', 'callerName',
+            'callerDevice', 'status', 'createdAt', 'updatedAt'
+          ]) &&
+          exists(/databases/$(database)/documents/matches/$(matchId)) &&
+          request.auth.uid in get(/databases/$(database)/documents/matches/$(matchId)).data.memberUids;
+
+        allow update: if isSignedIn() && isValidId(matchId) && isValidId(callId) &&
+          isValidCall(incoming()) &&
+          request.auth.uid in existing().memberUids &&
+          !(existing().status in ['declined', 'ended']) &&
+          incoming().callerId == existing().callerId &&
+          incoming().calleeId == existing().calleeId &&
+          incoming().memberUids == existing().memberUids &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+        allow delete: if false;
+      }
+    }
+
+    // 7. Immutable safety & lifetime ban reports
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && existing().reporterId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.reporterId == request.auth.uid;
+
+      allow create: if isSignedIn() && isValidId(reportId) &&
+        isValidReport(incoming()) &&
+        incoming().reporterId == request.auth.uid &&
+        incoming().reportedUserId != request.auth.uid &&
+        incoming().status == 'submitted' &&
+        incoming().keys().hasAll([
+          'reporterId', 'reportedUserId', 'reportedUserName',
+          'reason', 'details', 'status', 'createdAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'reporterId', 'reportedUserId', 'reportedUserName',
+          'reason', 'details', 'status', 'createdAt'
+        ]);
+
+      allow update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Vouch",
+  "description": "An exclusive, 100% free city-only dating club for verified humans committed to real meetups.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

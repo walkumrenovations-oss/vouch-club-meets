@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Vouch</string>
+    <string name="tagline">Exclusive city-only dating club for verified humans ready to meet up.</string>
+    <string name="free_forever_badge">100% Free Forever</string>
+    <string name="zero_bots_badge">No AI or Bots</string>
+    <string name="verified_human_badge">Verified Human</string>
+    <string name="no_games_badge">Meetup Pledge</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="nav_discover">Discover</string>
+    <string name="nav_matches">Matches</string>
+    <string name="nav_live">Live</string>
+    <string name="nav_pass">My Pass</string>
+    <string name="pledge_checkbox_text">I pledge that I am a real human (never AI, a bot, or an automated account) here to find someone and actually meet up. I agree not to play games, catfish, ghost, or waste members\' time — and I understand violating this pledge results in a permanent lifetime ban from Vouch.</string>
+    <string name="banned_title">Permanent Lifetime Ban</string>
+    <string name="banned_body">This account has been permanently removed from Vouch for violating the Human-Only &amp; Serious Meetup Pledge. Access to all city clubs is revoked for life.</string>
+</resources>
